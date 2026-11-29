@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Murmura - FOSS System Info CLUI App</title>
+    <style>
+        :root {
+            --purple: #6B53FF;
+            --purple-light: #875FFF;
+            --purple-dark: #5942CC;
+            --green: #00FF00;
+            --bg-primary: #0A0A0F;
+            --bg-secondary: #1A1A24;
+            --bg-card: #252533;
+            --text-primary: #FFFFFF;
+            --text-secondary: #A8A8B8;
+            --border: #3A3A48;
+        }
+
+        @media (prefers-color-scheme: light) {
+            :root:not([data-theme="dark"]) {
+                --purple: #6B53FF;
+                --purple-light: #8B73FF;
+                --purple-dark: #5942CC;
+                --green: #00CC00;
+                --bg-primary: #FFFFFF;
+                --bg-secondary: #F8F8FA;
+                --bg-card: #FFFFFF;
+                --text-primary: #1A1A24;
+                --text-secondary: #5A5A6A;
+                --border: #E0E0E8;
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 16px;
+        }
+
+        /* Header */
+        header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            padding: 20px 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--purple);
+            text-decoration: none;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 24px;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: var(--purple);
+        }
+
+        /* Hero Section */
+        .hero {
+            padding: 80px 0 60px;
+            text-align: center;
+        }
+
+        .hero h1 {
+            font-size: 56px;
+            font-weight: 800;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, var(--purple) 0%, var(--purple-light) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero p {
+            font-size: 20px;
+            color: var(--text-secondary);
+            margin-bottom: 40px;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .cta-buttons {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 14px 32px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.2s;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: var(--purple);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--purple-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(107, 83, 255, 0.3);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--purple);
+            border: 2px solid var(--purple);
+        }
+
+        .btn-secondary:hover {
+            background: var(--purple);
+            color: white;
+        }
+
+        /* Demo Section */
+        .demo {
+            padding: 60px 0;
+            background: var(--bg-secondary);
+        }
+
+        .demo h2 {
+            text-align: center;
+            font-size: 36px;
+            margin-bottom: 40px;
+        }
+
+        .terminal {
+            background: #1E1E2E;
+            border-radius: 12px;
+            padding: 20px;
+            overflow-x: auto;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border);
+        }
+
+        .terminal-header {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .terminal-btn {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .terminal-btn.red { background: #FF5F56; }
+        .terminal-btn.yellow { background: #FFBD2E; }
+        .terminal-btn.green { background: #27C93F; }
+
+        .terminal-content {
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #E0E0E0;
+        }
+
+        .terminal-purple { color: #875FFF; }
+        .terminal-green { color: #00FF00; }
+        .terminal-red { color: #FF0000; }
+
+        /* Features Section */
+        .features {
+            padding: 80px 0;
+        }
+
+        .features h2 {
+            text-align: center;
+            font-size: 36px;
+            margin-bottom: 60px;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 32px;
+        }
+
+        .feature-card {
+            background: var(--bg-card);
+            padding: 32px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px rgba(107, 83, 255, 0.15);
+        }
+
+        .feature-icon {
+            font-size: 36px;
+            margin-bottom: 16px;
+        }
+
+        .feature-card h3 {
+            font-size: 20px;
+            margin-bottom: 12px;
+            color: var(--purple);
+        }
+
+        .feature-card p {
+            color: var(--text-secondary);
+        }
+
+        /* Security Section */
+        .security {
+            padding: 80px 0;
+            background: var(--bg-secondary);
+        }
+
+        .security h2 {
+            text-align: center;
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+
+        .security-badge {
+            text-align: center;
+            color: var(--green);
+            font-weight: 600;
+            margin-bottom: 40px;
+        }
+
+        .security-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 24px;
+        }
+
+        .security-item {
+            background: var(--bg-card);
+            padding: 24px;
+            border-radius: 8px;
+            border-left: 4px solid var(--green);
+        }
+
+        .security-item h4 {
+            color: var(--green);
+            margin-bottom: 8px;
+        }
+
+        /* Installation Section */
+        .installation {
+            padding: 80px 0;
+        }
+
+        .installation h2 {
+            text-align: center;
+            font-size: 36px;
+            margin-bottom: 40px;
+        }
+
+        .install-steps {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .install-step {
+            background: var(--bg-card);
+            padding: 24px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+        }
+
+        .install-step h3 {
+            color: var(--purple);
+            margin-bottom: 12px;
+        }
+
+        .code-block {
+            background: #1E1E2E;
+            padding: 16px;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin-top: 12px;
+        }
+
+        .code-block code {
+            font-family: 'Courier New', monospace;
+            color: #E0E0E0;
+        }
+
+        /* Footer */
+        footer {
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            padding: 40px 0;
+            text-align: center;
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 24px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .footer-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+        }
+
+        .footer-links a:hover {
+            color: var(--purple);
+        }
+
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 36px;
+            }
+
+            .hero p {
+                font-size: 18px;
+            }
+
+            .features-grid,
+            .security-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .nav-links {
+                gap: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <a href="#" class="logo">🔮 Murmura</a>
+                <nav class="nav-links">
+                    <a href="#features">Features</a>
+                    <a href="#security">Security</a>
+                    <a href="#install">Install</a>
+                    <a href="https://github.com/Thedimka/murmura" target="_blank">GitHub</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="container">
+                <h1>Murmura</h1>
+                <p>A beautiful, secure, and lightweight system information tool for Linux & macOS. Pure bash, zero dependencies, production-grade security.</p>
+                <div class="cta-buttons">
+                    <a href="#install" class="btn btn-primary">Get Started</a>
+                    <a href="https://github.com/Thedimka/murmura" class="btn btn-secondary" target="_blank">View on GitHub</a>
+                </div>
+            </div>
+        </section>
+
+        <section class="demo">
+            <div class="container">
+                <h2>See It In Action</h2>
+                <div class="terminal">
+                    <div class="terminal-header">
+                        <div class="terminal-btn red"></div>
+                        <div class="terminal-btn yellow"></div>
+                        <div class="terminal-btn green"></div>
+                    </div>
+                    <div class="terminal-content">
+<pre><span class="terminal-purple">$ murmura</span>
+
+<span class="terminal-purple">░░░░░░░░░░░░░░░░░░ Murmura - FOSS System Info CLUI App ░░░░░░░░░░░░░░░░░░</span>
+<span class="terminal-purple">╔══════════════════════════════════════════════════════════════════════════════╗
+║</span>  <span class="terminal-purple">myserver</span>                                                Ubuntu 24.04 LTS <span class="terminal-purple">║
+║</span>  <span class="terminal-purple">[Hardware]</span>                                        2026-11-29 15:30:45 EST <span class="terminal-purple">║
+╚══════════════════════════════════════════════════════════════════════════════╝</span>
+
+<span class="terminal-purple">Network</span>
+    eth0: 192.168.1.100/24 → 192.168.1.1 [wired]
+
+<span class="terminal-purple">Resources</span>
+    CPU: 16 cores (x86_64)
+    RAM: 32GB (12GB used, 20GB free)
+    Disk: 512GB total
+          450GB free
+
+<span class="terminal-purple">Users:</span>
+    admin, developer, deploy
+
+<span class="terminal-purple">Services</span>
+    <span class="terminal-green">✓ Docker</span>     <span class="terminal-green">✓ PostgreSQL</span>  <span class="terminal-green">✓ NGINX</span>
+    <span class="terminal-red">✗ MySQL</span>      <span class="terminal-green">✓ Node.js</span>     <span class="terminal-red">✗ Apache</span></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="features" id="features">
+            <div class="container">
+                <h2>Why Murmura?</h2>
+                <div class="features-grid">
+                    <div class="feature-card">
+                        <div class="feature-icon">🎨</div>
+                        <h3>Beautiful Interface</h3>
+                        <p>Clean, colorful CLI-based GUI using Unicode box-drawing characters. Automatic terminal width detection and color optimization.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">🔒</div>
+                        <h3>Production-Grade Security</h3>
+                        <p>TLS 1.2+ enforcement, SHA256 checksums, dangerous pattern detection, and comprehensive content validation. Recently audited and hardened.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">⚡</div>
+                        <h3>Zero Dependencies</h3>
+                        <p>Pure bash script with no external dependencies. Works with standard Linux/macOS tools already on your system.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">🌍</div>
+                        <h3>Cross-Platform</h3>
+                        <p>Runs on Ubuntu, Debian, CentOS, RHEL, Fedora, Arch Linux, and macOS. Automatic platform detection and adaptation.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">🛠️</div>
+                        <h3>Customizable</h3>
+                        <p>Configure which services to monitor via simple config files. Graceful fallbacks for missing tools.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">📊</div>
+                        <h3>Comprehensive Info</h3>
+                        <p>Shows hostname, OS, virtualization type, network interfaces, CPU/RAM/disk usage, users, and service status.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="security" id="security">
+            <div class="container">
+                <h2>Security First</h2>
+                <div class="security-badge">✓ Security Rating: 9/10 | 0 Critical Vulnerabilities</div>
+                <div class="security-grid">
+                    <div class="security-item">
+                        <h4>✓ TLS 1.2+ Enforcement</h4>
+                        <p>All downloads use modern TLS protocols</p>
+                    </div>
+                    <div class="security-item">
+                        <h4>✓ SHA256 Verification</h4>
+                        <p>Cryptographic checksum validation</p>
+                    </div>
+                    <div class="security-item">
+                        <h4>✓ Content Validation</h4>
+                        <p>Dangerous pattern detection</p>
+                    </div>
+                    <div class="security-item">
+                        <h4>✓ No Code Injection</h4>
+                        <p>Safe file parsing without execution</p>
+                    </div>
+                    <div class="security-item">
+                        <h4>✓ Audit Logging</h4>
+                        <p>Installation events tracked</p>
+                    </div>
+                    <div class="security-item">
+                        <h4>✓ Automatic Backups</h4>
+                        <p>Rollback capability built-in</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="installation" id="install">
+            <div class="container">
+                <h2>Quick Installation</h2>
+                <div class="install-steps">
+                    <div class="install-step">
+                        <h3>1. One-Line Install</h3>
+                        <p>The fastest way to get started:</p>
+                        <div class="code-block">
+                            <code>curl -sSL https://raw.githubusercontent.com/Thedimka/murmura/master/install.sh | sudo bash</code>
+                        </div>
+                    </div>
+
+                    <div class="install-step">
+                        <h3>2. Manual Install</h3>
+                        <p>For more control over the installation:</p>
+                        <div class="code-block">
+                            <code>wget https://raw.githubusercontent.com/Thedimka/murmura/master/murmura
+chmod +x murmura
+sudo mv murmura /usr/local/bin/</code>
+                        </div>
+                    </div>
+
+                    <div class="install-step">
+                        <h3>3. Run It</h3>
+                        <p>That's it! Just type:</p>
+                        <div class="code-block">
+                            <code>murmura</code>
+                        </div>
+                    </div>
+
+                    <div class="install-step">
+                        <h3>Update</h3>
+                        <p>Keep your installation up to date:</p>
+                        <div class="code-block">
+                            <code>sudo murmura update</code>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <div class="footer-links">
+                <a href="https://github.com/Thedimka/murmura">GitHub</a>
+                <a href="https://github.com/Thedimka/murmura/issues">Report Issue</a>
+                <a href="https://github.com/Thedimka/murmura/blob/master/LICENSE">MIT License</a>
+                <a href="https://bestusability.com">Best Usability</a>
+            </div>
+            <p style="color: var(--text-secondary);">
+                © 2024-2026 Murmura Project | Open Source & Free Forever
+            </p>
+        </div>
+    </footer>
+</body>
+</html>
