@@ -8,7 +8,6 @@ set -euo pipefail
 readonly PURPLE='\033[38;5;99m'     # Color 99: #875FFF (close to original #6B53FF)
 readonly GREEN='\033[38;5;46m'      # Color 46: #00FF00 (bright green)
 readonly RED='\033[38;5;196m'       # Color 196: #FF0000 (bright red)
-readonly YELLOW='\033[38;5;226m'    # Color 226: #FFFF00 (bright yellow)
 readonly RESET='\033[0m\033[49m'    # Reset all attributes + explicit default background
 readonly BOLD='\033[1m'
 
@@ -29,16 +28,32 @@ get_hostname() {
 }
 
 get_os_version() {
-    local os_type=$(uname -s)
+    local os_type
+    os_type=$(uname -s)
 
     if [[ "$os_type" == "Darwin" ]]; then
         # macOS
-        local mac_version=$(sw_vers -productVersion 2>/dev/null)
-        local mac_name=$(sw_vers -productName 2>/dev/null)
+        local mac_version
+        local mac_name
+        mac_version=$(sw_vers -productVersion 2>/dev/null)
+        mac_name=$(sw_vers -productName 2>/dev/null)
         echo "${mac_name} ${mac_version}"
     elif [[ -f /etc/os-release ]]; then
-        source /etc/os-release
-        echo "${PRETTY_NAME:-$NAME $VERSION}"
+        # Safely parse /etc/os-release without sourcing (prevents code injection)
+        local pretty_name
+        local name
+        local version
+        pretty_name=$(grep '^PRETTY_NAME=' /etc/os-release 2>/dev/null | cut -d'=' -f2- | tr -d '"')
+        name=$(grep '^NAME=' /etc/os-release 2>/dev/null | cut -d'=' -f2- | tr -d '"')
+        version=$(grep '^VERSION=' /etc/os-release 2>/dev/null | cut -d'=' -f2- | tr -d '"')
+
+        if [[ -n "$pretty_name" ]]; then
+            echo "$pretty_name"
+        elif [[ -n "$name" ]]; then
+            echo "$name ${version:-}"
+        else
+            echo "Unknown OS"
+        fi
     elif [[ -f /etc/redhat-release ]]; then
         cat /etc/redhat-release
     elif [[ -f /etc/debian_version ]]; then
@@ -50,10 +65,12 @@ get_os_version() {
 
 detect_virtualization() {
     local virt_type="Hardware"
-    local os_type=$(uname -s)
+    local os_type
+    os_type=$(uname -s)
 
     if command -v systemd-detect-virt &>/dev/null; then
-        local detected=$(systemd-detect-virt 2>/dev/null)
+        local detected
+        detected=$(systemd-detect-virt 2>/dev/null)
         case "$detected" in
             "none") virt_type="Hardware" ;;
             "docker") virt_type="Container" ;;
@@ -122,9 +139,11 @@ get_network_info() {
     # Get gateway
     local gateway
     if [[ "$os_type" == "Darwin" ]]; then
-        gateway=$(netstat -rn 2>/dev/null | awk '/default/ {print $2; exit}' || echo "unknown")
+        gateway=$(netstat -rn 2>/dev/null | awk '/default/ {print $2; exit}')
+        [[ -z "$gateway" ]] && gateway="unknown"
     else
-        gateway=$(ip route show default 2>/dev/null | awk '/default/ {print $3; exit}' || echo "unknown")
+        gateway=$(ip route show default 2>/dev/null | awk '/default/ {print $3; exit}')
+        [[ -z "$gateway" ]] && gateway="unknown"
     fi
     
     if [[ ${#interfaces[@]} -eq 0 ]]; then
@@ -141,21 +160,25 @@ get_network_info() {
             if [[ "$os_type" == "Darwin" ]]; then
                 # macOS: ifconfig output is different
                 ip_addr=$(ifconfig "$iface" 2>/dev/null | awk '/inet / && !/127\./ {print $2}')
-                local netmask=$(ifconfig "$iface" 2>/dev/null | awk '/inet / && !/127\./ {print $4}' | sed 's/0x//')
+                local netmask
+                netmask=$(ifconfig "$iface" 2>/dev/null | awk '/inet / && !/127\./ {print $4}' | sed 's/0x//')
                 if [[ -n "$ip_addr" && -n "$netmask" ]]; then
                     # Convert hex netmask to dotted decimal then to CIDR
                     local dec1=$((16#${netmask:0:2}))
                     local dec2=$((16#${netmask:2:2}))
                     local dec3=$((16#${netmask:4:2}))
                     local dec4=$((16#${netmask:6:2}))
-                    local cidr=$(netmask_to_cidr "$dec1.$dec2.$dec3.$dec4")
+                    local cidr
+                    cidr=$(netmask_to_cidr "$dec1.$dec2.$dec3.$dec4")
                     ip_addr="${ip_addr}/${cidr}"
                 fi
             else
                 ip_addr=$(ifconfig "$iface" 2>/dev/null | awk '/inet / && !/127\./ {print $2}')
-                local netmask=$(ifconfig "$iface" 2>/dev/null | awk '/inet / && !/127\./ {print $4}')
+                local netmask
+                netmask=$(ifconfig "$iface" 2>/dev/null | awk '/inet / && !/127\./ {print $4}')
                 if [[ -n "$ip_addr" && -n "$netmask" ]]; then
-                    local cidr=$(netmask_to_cidr "$netmask")
+                    local cidr
+                    cidr=$(netmask_to_cidr "$netmask")
                     ip_addr="${ip_addr}/${cidr}"
                 fi
             fi
@@ -240,7 +263,8 @@ get_memory_info() {
             echo "Memory info unavailable"
         fi
     elif command -v free &>/dev/null; then
-        local mem_info=$(free -h 2>/dev/null | awk '/^Mem:/ {printf "%s (%s used, %s free)", $2, $3, $7}')
+        local mem_info
+        mem_info=$(free -h 2>/dev/null | awk '/^Mem:/ {printf "%s (%s used, %s free)", $2, $3, $7}')
         echo "$mem_info"
     else
         echo "Memory info unavailable"
@@ -253,7 +277,8 @@ get_disk_info() {
     local data_free=""
     
     if command -v df &>/dev/null; then
-        local root_info=$(df -h / 2>/dev/null | awk 'NR==2 {print $2, $4}')
+        local root_info
+        root_info=$(df -h / 2>/dev/null | awk 'NR==2 {print $2, $4}')
         if [[ -n "$root_info" ]]; then
             read -r total_size data_free <<< "$root_info"
             disk_info="Disk: ${total_size} total"
@@ -292,7 +317,7 @@ get_users() {
             done < <(dscl . -list /Users 2>/dev/null)
         fi
     elif [[ -f /etc/passwd ]]; then
-        while IFS=: read -r username _ uid _ _ home _; do
+        while IFS=: read -r username _ uid _ _ _ _; do
             if [[ $uid -ge $min_uid ]] && [[ $uid -ne 65534 ]] && [[ "$username" != "nobody" ]]; then
                 users+=("$username")
             fi
@@ -348,7 +373,7 @@ get_users_formatted() {
             done < <(dscl . -list /Users 2>/dev/null)
         fi
     elif [[ -f /etc/passwd ]]; then
-        while IFS=: read -r username _ uid _ _ home _; do
+        while IFS=: read -r username _ uid _ _ _ _; do
             if [[ $uid -ge $min_uid ]] && [[ $uid -ne 65534 ]] && [[ "$username" != "nobody" ]]; then
                 users+=("$username")
             fi
@@ -672,15 +697,25 @@ main() {
     # This ensures consistent rendering regardless of terminal settings
     echo -ne '\033[0m\033[49m'
 
-    local hostname=$(get_hostname)
-    local os_version=$(get_os_version)
-    local virt_type=$(detect_virtualization)
-    local timestamp=$(get_timestamp)
-    local network_info=$(get_network_info)
-    local cpu_info=$(get_cpu_info)
-    local memory_info=$(get_memory_info)
-    local disk_info=$(get_disk_info)
-    local users=$(get_users)
+    local hostname
+    local os_version
+    local virt_type
+    local timestamp
+    local network_info
+    local cpu_info
+    local memory_info
+    local disk_info
+    local users
+
+    hostname=$(get_hostname)
+    os_version=$(get_os_version)
+    virt_type=$(detect_virtualization)
+    timestamp=$(get_timestamp)
+    network_info=$(get_network_info)
+    cpu_info=$(get_cpu_info)
+    memory_info=$(get_memory_info)
+    disk_info=$(get_disk_info)
+    users=$(get_users)
 
     # Title bar with block characters
     local title="Murmura - FOSS System Info CLUI App"
