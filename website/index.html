@@ -195,10 +195,16 @@
         .terminal-btn.yellow { background: #FFBD2E; }
         .terminal-btn.green { background: #27C93F; }
 
+        .terminal-content pre {
+            font: inherit;
+            line-height: inherit;
+        }
+
         .terminal-content {
-            font-family: 'Courier New', monospace;
+            /* Fonts that ship box-drawing glyphs, so ║ and ═ keep the grid */
+            font-family: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
             font-size: 14px;
-            line-height: 1.5;
+            line-height: 1.2;  /* like a terminal: ║ joins into a solid line */
             color: #E0E0E0;
         }
 
@@ -413,11 +419,11 @@
                     <div class="terminal-content">
 <pre><span class="terminal-purple">$ murmura</span>
 
-<span class="terminal-purple">░░░░░░░░░░░░░░░░░░ Murmura - FOSS System Info CLUI App ░░░░░░░░░░░░░░░░░░</span>
-<span class="terminal-purple">╔══════════════════════════════════════════════════════════════════════════════╗
-║</span>  <span class="terminal-purple">myserver</span>                                                Ubuntu 24.04 LTS <span class="terminal-purple">║
-║</span>  <span class="terminal-purple">[Hardware]</span>                                        2026-11-29 15:30:45 EST <span class="terminal-purple">║
-╚══════════════════════════════════════════════════════════════════════════════╝</span>
+<span class="terminal-purple">                      Murmura - FOSS System Info CLUI App</span>
+<span class="terminal-purple">╔══════════════════════════════════════════════════════════════════════════════╗</span>
+<span class="terminal-purple">║</span>  <span class="terminal-purple">myserver</span>                                                  Ubuntu 24.04 LTS  <span class="terminal-purple">║</span>
+<span class="terminal-purple">║</span>  <span class="terminal-purple">[Hardware]</span>                                         2026-11-29 15:30:45 EST  <span class="terminal-purple">║</span>
+<span class="terminal-purple">╚══════════════════════════════════════════════════════════════════════════════╝</span>
 
 <span class="terminal-purple">Network</span>
     eth0: 192.168.1.100/24 → 192.168.1.1 [wired]

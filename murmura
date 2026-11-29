@@ -11,12 +11,23 @@ readonly RED='\033[38;5;196m'       # Color 196: #FF0000 (bright red)
 readonly RESET='\033[0m\033[49m'    # Reset all attributes + explicit default background
 readonly BOLD='\033[1m'
 
-# Get terminal width, default to 80 if tput fails
+# Get terminal width, default to 80 if it can't be detected.
+# This runs inside $(...), where stdout is a pipe, so a plain `tput cols`
+# can't see the terminal and always answers 80. Ask the terminal itself
+# through /dev/tty instead; otherwise the frame is wider than a narrow
+# window and the right border wraps onto the next line.
 get_term_width() {
-    local width
-    width=$(tput cols 2>/dev/null) || width=80
-    [[ $width -lt 60 ]] && width=80  # Minimum sensible width
-    echo $width
+    local width="" size
+    if [[ "${COLUMNS:-}" =~ ^[0-9]+$ ]]; then
+        width=${COLUMNS}
+    elif size=$( (stty size </dev/tty) 2>/dev/null ) && [[ "$size" =~ ^[0-9]+\ ([0-9]+)$ ]]; then
+        width=${BASH_REMATCH[1]}
+    else
+        width=$(tput cols 2>/dev/null </dev/tty) || width=""
+    fi
+    [[ "$width" =~ ^[0-9]+$ ]] && [[ $width -gt 0 ]] || width=80
+    [[ $width -lt 40 ]] && width=40  # Too narrow to draw a frame at all
+    echo "$width"
 }
 
 TERM_WIDTH=$(get_term_width)
@@ -740,6 +751,7 @@ main() {
     local hostname_plain=${hostname}
     local left_space=$((CONTENT_WIDTH - ${#hostname_plain} - ${#os_version} - 4))
     echo -ne "${PURPLE}║${RESET}  ${PURPLE}${hostname}${RESET}"
+    [[ $left_space -lt 1 ]] && left_space=1  # long names: keep one space rather than a negative pad
     printf '%*s' "$left_space" ''
     echo -e "${os_version}  ${PURPLE}║${RESET}"
     
@@ -747,6 +759,7 @@ main() {
     local virt_plain="[${virt_type}]"
     local left_space2=$((CONTENT_WIDTH - ${#virt_plain} - ${#timestamp} - 4))
     echo -ne "${PURPLE}║${RESET}  ${PURPLE}[${virt_type}]${RESET}"
+    [[ $left_space2 -lt 1 ]] && left_space2=1  # long names: keep one space rather than a negative pad
     printf '%*s' "$left_space2" ''
     echo -e "${timestamp}  ${PURPLE}║${RESET}"
     
