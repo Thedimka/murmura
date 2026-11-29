@@ -19,7 +19,8 @@ get_term_width() {
     echo $width
 }
 
-readonly TERM_WIDTH=$(get_term_width)
+TERM_WIDTH=$(get_term_width)
+readonly TERM_WIDTH
 readonly FRAME_WIDTH=$TERM_WIDTH
 readonly CONTENT_WIDTH=$((FRAME_WIDTH - 2))
 
@@ -107,7 +108,8 @@ detect_virtualization() {
 get_network_info() {
     declare -a interfaces=()
     local interface_info=""
-    local os_type=$(uname -s)
+    local os_type
+    os_type=$(uname -s)
 
     if command -v ip &>/dev/null; then
         while IFS= read -r line; do
@@ -218,7 +220,8 @@ netmask_to_cidr() {
 get_cpu_info() {
     local cores=""
     local arch=""
-    local os_type=$(uname -s)
+    local os_type
+    os_type=$(uname -s)
 
     if [[ "$os_type" == "Darwin" ]]; then
         # macOS
@@ -239,7 +242,8 @@ get_cpu_info() {
 }
 
 get_memory_info() {
-    local os_type=$(uname -s)
+    local os_type
+    os_type=$(uname -s)
 
     if [[ "$os_type" == "Darwin" ]]; then
         # macOS
@@ -295,8 +299,9 @@ get_disk_info() {
 
 get_users() {
     local users=()
-    local os_type=$(uname -s)
+    local os_type
     local min_uid=1000
+    os_type=$(uname -s)
 
     # macOS uses UID >= 501 for regular users and different user database
     if [[ "$os_type" == "Darwin" ]]; then
@@ -351,8 +356,9 @@ get_users() {
 
 get_users_formatted() {
     local users=()
-    local os_type=$(uname -s)
+    local os_type
     local min_uid=1000
+    os_type=$(uname -s)
 
     # macOS uses UID >= 501 for regular users and different user database
     if [[ "$os_type" == "Darwin" ]]; then
@@ -428,7 +434,8 @@ check_service_status() {
 
 check_port_listening() {
     local ports=("$@")
-    local os_type=$(uname -s)
+    local os_type
+    os_type=$(uname -s)
 
     for port in "${ports[@]}"; do
         if command -v ss &>/dev/null; then

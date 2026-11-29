@@ -148,8 +148,10 @@ verify_checksum() {
 install_script() {
     local temp_script="$1"
     local install_path="$INSTALL_DIR/$SCRIPT_NAME"
-    local backup_path="${install_path}.backup.$(date +%s)"
+    local backup_path
     local action="Installing"
+
+    backup_path="${install_path}.backup.$(date +%s)"
 
     if [[ -f "$install_path" ]]; then
         action="Updating"
